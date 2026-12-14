@@ -64,6 +64,21 @@
   .pag b { color: var(--txt); }
   #carregando { padding: 60px; text-align: center; color: var(--mut); }
   .erro { background: #3a1d1d; border: 1px solid var(--red); padding: 12px; border-radius: 8px; margin-bottom: 12px; }
+  .cria-res { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+  .cria-res .chip { cursor: pointer; border: 1px solid var(--line); background: var(--card2); color: var(--txt); font-weight: 500; }
+  .cria-res .chip.ativo { border-color: var(--blue); background: var(--blue); color: #fff; }
+  .criativos { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 12px; }
+  .cria { background: var(--card); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; display: flex; flex-direction: column; }
+  .cria .cab { display: flex; gap: 12px; padding: 12px; }
+  .cria .thumb { width: 96px; height: 96px; border-radius: 8px; background: var(--card2); object-fit: cover; flex: none; }
+  .cria .tit { font-weight: 700; font-size: 13px; word-break: break-word; }
+  .cria .sub { color: var(--mut); font-size: 11px; margin-top: 2px; word-break: break-word; }
+  .cria .selo { margin: 0 12px; padding: 8px 10px; border-radius: 8px; font-size: 12px; background: var(--card2); }
+  .cria .selo b { display: block; margin-bottom: 2px; }
+  .cria .mini { margin: 10px 12px 12px; grid-template-columns: repeat(4, 1fr); }
+  .cria .mini .v { font-size: 13px; }
+  .cria .rod { margin-top: auto; padding: 8px 12px; border-top: 1px solid var(--line); display: flex; justify-content: space-between; font-size: 12px; color: var(--mut); }
+  .cria .rod a { color: var(--blue); text-decoration: none; }
 </style>
 </head>
 <body>
@@ -105,6 +120,23 @@
       <input id="busca" placeholder="Buscar cliente…" oninput="desenharClientes()">
     </div>
     <section class="grade" id="clientes"></section>
+    <section class="box" style="margin-top:18px">
+      <h2>Análise de criativos (Meta · mês atual)</h2>
+      <div class="filtros">
+        <select id="criCliente" onchange="desenharCriativos()" style="background:var(--card2);border:1px solid var(--line);color:var(--txt);border-radius:8px;padding:8px 12px;font:inherit"></select>
+        <select id="criOrdem" onchange="desenharCriativos()" style="background:var(--card2);border:1px solid var(--line);color:var(--txt);border-radius:8px;padding:8px 12px;font:inherit">
+          <option value="gasto">Ordenar por gasto</option>
+          <option value="cpr">Menor custo por resultado</option>
+          <option value="ctr">Maior CTR</option>
+          <option value="res">Mais resultados</option>
+        </select>
+      </div>
+      <div class="cria-res" id="criSelos"></div>
+      <div class="criativos" id="criativos"></div>
+      <p class="meta" style="margin:12px 0 0">Diagnóstico comparando cada anúncio com a média do próprio cliente no mês.
+        Gancho = visualizações de 3s ÷ impressões (vídeos). Retenção = ThruPlays ÷ visualizações de 3s.
+        Fadiga = frequência ≥ 3 ou CTR dos últimos 3 dias 30% abaixo do mês. Mostra os 20 anúncios com mais gasto de cada cliente.</p>
+    </section>
   </div>
 </main>
 <script>
@@ -226,7 +258,61 @@
     document.getElementById('mes').textContent = 'Painel de ' + d.mes;
     document.getElementById('gerado').textContent = 'Atualizado em ' + d.geradoEm;
     document.getElementById('linkPlanilha').href = d.urlPlanilha;
-    desenharKpis(); desenharGrafico(); desenharAlertas(); desenharPagamentos(); desenharClientes();
+    desenharKpis(); desenharGrafico(); desenharAlertas(); desenharPagamentos(); desenharClientes(); desenharCriativos();
+  }
+
+  var CRI_SELO = '';
+  var ORDEM_SELO = ['🔴', '🟠', '🟡', '⚪', '🏆', '🟢', '⏳'];
+  function corSelo(s) { return /^🔴/.test(s) ? 'var(--red)' : /^🟠/.test(s) ? 'var(--orange)' : /^🟡/.test(s) ? 'var(--yellow)' : /^🏆/.test(s) ? 'var(--green)' : /^🟢/.test(s) ? 'var(--green)' : 'var(--mut)'; }
+  function pct2(v) { return v == null ? '—' : (v * 100).toFixed(2).replace('.', ',') + '%'; }
+  function num(v) { return (v || 0).toLocaleString('pt-BR'); }
+  function filtrarSelo(s) { CRI_SELO = CRI_SELO === s ? '' : s; desenharCriativos(); }
+  function desenharCriativos() {
+    var todos = (DADOS.criativos || []);
+    var sel = document.getElementById('criCliente');
+    var nomes = []; todos.forEach(function (c) { if (nomes.indexOf(c.cliente) < 0) nomes.push(c.cliente); });
+    var atual = sel.value;
+    sel.innerHTML = '<option value="">Todos os clientes (' + todos.length + ' anúncios)</option>' +
+      nomes.sort().map(function (n) { return '<option' + (n === atual ? ' selected' : '') + '>' + esc(n) + '</option>'; }).join('');
+    var base = todos.filter(function (c) { return !sel.value || c.cliente === sel.value; });
+    var cont = {};
+    base.forEach(function (c) { var k = (c.selo || '').split(' ')[0]; cont[k] = (cont[k] || 0) + 1; });
+    var rot = {};
+    base.forEach(function (c) { rot[(c.selo || '').split(' ')[0]] = c.selo; });
+    document.getElementById('criSelos').innerHTML = ORDEM_SELO.filter(function (k) { return cont[k]; }).map(function (k) {
+      return '<span class="chip' + (CRI_SELO === k ? ' ativo' : '') + '" onclick="filtrarSelo(\'' + k + '\')">' + esc(rot[k]) + ' · ' + cont[k] + '</span>';
+    }).join('');
+    var l = base.filter(function (c) { return !CRI_SELO || (c.selo || '').indexOf(CRI_SELO) === 0; });
+    var o = document.getElementById('criOrdem').value;
+    l.sort(function (a, b) {
+      if (o === 'cpr') return (a.cpr == null ? 1e12 : a.cpr) - (b.cpr == null ? 1e12 : b.cpr);
+      if (o === 'ctr') return (b.ctr || 0) - (a.ctr || 0);
+      if (o === 'res') return (b.res || 0) - (a.res || 0);
+      return b.gasto - a.gasto;
+    });
+    var el = document.getElementById('criativos');
+    if (!todos.length) { el.innerHTML = '<div class="vazio">Ainda sem dados de criativos. Eles chegam na próxima atualização automática (de hora em hora).</div>'; return; }
+    el.innerHTML = l.length ? l.map(function (c) {
+      var cor = corSelo(c.selo);
+      return '<div class="cria" style="border-top:3px solid ' + cor + '">' +
+        '<div class="cab">' + (c.miniatura ? '<img class="thumb" loading="lazy" referrerpolicy="no-referrer" src="' + esc(c.miniatura) + '" alt="">' : '<div class="thumb"></div>') +
+        '<div style="min-width:0"><div class="tit">' + esc(c.nome) + '</div>' +
+        '<div class="sub">' + esc(c.cliente) + ' · ' + esc(c.campanha) + '</div>' +
+        '<div class="sub">' + esc([c.formato, c.status].filter(Boolean).join(' · ')) + '</div></div></div>' +
+        '<div class="selo"><b style="color:' + cor + '">' + esc(c.selo) + '</b>' + esc(c.explicacao) + '</div>' +
+        '<div class="mini">' +
+        '<div><div class="r">Gasto</div><div class="v">' + brl(c.gasto) + '</div></div>' +
+        '<div><div class="r">' + esc(c.tipo || 'Resultados') + '</div><div class="v">' + num(c.res) + '</div></div>' +
+        '<div><div class="r">Custo/result.</div><div class="v">' + (c.cpr != null ? brl(c.cpr) : '—') + '</div></div>' +
+        '<div><div class="r">CTR</div><div class="v">' + pct2(c.ctr) + '</div></div>' +
+        '<div><div class="r">CPC</div><div class="v">' + (c.cpc != null ? brl(c.cpc) : '—') + '</div></div>' +
+        '<div><div class="r">CPM</div><div class="v">' + (c.cpm != null ? brl(c.cpm) : '—') + '</div></div>' +
+        '<div><div class="r">Frequência</div><div class="v">' + (c.freq ? c.freq.toFixed(1).replace('.', ',') : '—') + '</div></div>' +
+        '<div><div class="r">' + (c.gancho != null ? 'Gancho' : 'Impressões') + '</div><div class="v">' + (c.gancho != null ? pct2(c.gancho) : num(c.imp)) + '</div></div>' +
+        '</div>' +
+        '<div class="rod"><span>' + (c.retencao != null ? 'Retenção ' + pct2(c.retencao) + ' · ' : '') + 'CTR 3 dias ' + pct2(c.ctr3) + '</span>' +
+        (c.link ? '<a href="' + esc(c.link) + '" target="_blank" rel="noopener">Ver anúncio ↗</a>' : '') + '</div></div>';
+    }).join('') : '<div class="vazio">Nenhum anúncio com esse filtro.</div>';
   }
 
   function desenharPagamentos() {

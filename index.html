@@ -64,6 +64,9 @@
   .pag b { color: var(--txt); }
   #carregando { padding: 60px; text-align: center; color: var(--mut); }
   .erro { background: #3a1d1d; border: 1px solid var(--red); padding: 12px; border-radius: 8px; margin-bottom: 12px; }
+  .abas { display: flex; gap: 6px; overflow-x: auto; padding: 2px 0 12px; margin-bottom: 14px; border-bottom: 1px solid var(--line); scrollbar-width: thin; }
+  .abas button { white-space: nowrap; display: flex; align-items: center; gap: 6px; border-radius: 99px; padding: 7px 14px; }
+  .abas .ponto { width: 8px; height: 8px; border-radius: 50%; flex: none; }
   .cria-res { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
   .cria-res .chip { cursor: pointer; border: 1px solid var(--line); background: var(--card2); color: var(--txt); font-weight: 500; }
   .cria-res .chip.ativo { border-color: var(--blue); background: var(--blue); color: #fff; }
@@ -103,9 +106,10 @@
   </form>
   <div id="carregando" style="display:none">Carregando painel…</div>
   <div id="conteudo" style="display:none">
+    <nav class="abas" id="abas"></nav>
     <section class="kpis" id="kpis"></section>
     <section class="linha2">
-      <div class="box"><h2>Gasto por dia no mês (todas as contas)</h2><div id="grafico"></div></div>
+      <div class="box"><h2 id="titGrafico">Gasto por dia no mês (todas as contas)</h2><div id="grafico"></div></div>
       <div class="box"><h2>Precisa de atenção</h2><div id="alertas"></div></div>
     </section>
     <section class="box" style="margin-bottom:18px">
@@ -258,6 +262,47 @@
     document.getElementById('mes').textContent = 'Painel de ' + d.mes;
     document.getElementById('gerado').textContent = 'Atualizado em ' + d.geradoEm;
     document.getElementById('linkPlanilha').href = d.urlPlanilha;
+    var h = decodeURIComponent((location.hash || '').slice(1));
+    if (h && DADOS.painel.some(function (p) { return p.cliente === h; })) ABA_CLI = h;
+    redesenhar();
+  }
+
+  var ABA_CLI = '';
+  function nomesClientes() {
+    var n = []; DADOS.painel.forEach(function (p) { if (p.plataforma !== 'Total' && n.indexOf(p.cliente) < 0) n.push(p.cliente); });
+    return n.sort(function (a, b) { return a.localeCompare(b, 'pt-BR'); });
+  }
+  function corCliente(nome) {
+    var l = DADOS.painel.filter(function (p) { return p.cliente === nome && p.plataforma !== 'Total'; });
+    if (l.some(function (p) { return /^🔴/.test(p.situacao) || alertaPag(p); })) return 'var(--red)';
+    if (l.some(function (p) { return /^🟠/.test(p.situacao); })) return 'var(--orange)';
+    if (l.some(function (p) { return /^🟡/.test(p.situacao); })) return 'var(--yellow)';
+    if (l.some(function (p) { return /^🟢/.test(p.situacao); })) return 'var(--green)';
+    return 'var(--gray)';
+  }
+  function irAba(i) {
+    var n = nomesClientes();
+    ABA_CLI = i < 0 ? '' : n[i];
+    CRI_SELO = '';
+    try { history.replaceState(null, '', ABA_CLI ? '#' + encodeURIComponent(ABA_CLI) : location.pathname + location.search); } catch (e) {}
+    redesenhar();
+    window.scrollTo(0, 0);
+  }
+  function desenharAbas() {
+    var n = nomesClientes();
+    document.getElementById('abas').innerHTML =
+      '<button class="' + (ABA_CLI ? '' : 'ativo') + '" onclick="irAba(-1)">📊 Visão geral</button>' +
+      n.map(function (nome, i) {
+        return '<button class="' + (ABA_CLI === nome ? 'ativo' : '') + '" onclick="irAba(' + i + ')"><span class="ponto" style="background:' +
+          corCliente(nome) + '"></span>' + esc(nome) + '</button>';
+      }).join('');
+    var ativo = document.querySelector('#abas button.ativo');
+    if (ativo && ativo.scrollIntoView) ativo.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }
+  function redesenhar() {
+    desenharAbas();
+    document.getElementById('titGrafico').textContent = ABA_CLI ? 'Gasto por dia no mês — ' + ABA_CLI : 'Gasto por dia no mês (todas as contas)';
+    document.getElementById('criCliente').style.display = ABA_CLI ? 'none' : '';
     desenharKpis(); desenharGrafico(); desenharAlertas(); desenharPagamentos(); desenharClientes(); desenharCriativos();
   }
 
@@ -274,7 +319,8 @@
     var atual = sel.value;
     sel.innerHTML = '<option value="">Todos os clientes (' + todos.length + ' anúncios)</option>' +
       nomes.sort().map(function (n) { return '<option' + (n === atual ? ' selected' : '') + '>' + esc(n) + '</option>'; }).join('');
-    var base = todos.filter(function (c) { return !sel.value || c.cliente === sel.value; });
+    var filtroCli = ABA_CLI || sel.value;
+    var base = todos.filter(function (c) { return !filtroCli || c.cliente === filtroCli; });
     var cont = {};
     base.forEach(function (c) { var k = (c.selo || '').split(' ')[0]; cont[k] = (cont[k] || 0) + 1; });
     var rot = {};
@@ -341,7 +387,7 @@
       }).join('');
   }
 
-  function linhasBase() { return DADOS.painel.filter(function (p) { return p.plataforma !== 'Total'; }); }
+  function linhasBase() { return DADOS.painel.filter(function (p) { return p.plataforma !== 'Total' && (!ABA_CLI || p.cliente === ABA_CLI); }); }
 
   function desenharKpis() {
     var l = linhasBase(), verba = 0, gasto = 0, ideal = 0, conv = 0, proj = 0, imp = 0, cli = 0;
@@ -364,7 +410,7 @@
   }
 
   function desenharGrafico() {
-    var dias = DADOS.dias, el = document.getElementById('grafico');
+    var dias = ABA_CLI ? ((DADOS.diasCli || {})[ABA_CLI] || []) : DADOS.dias, el = document.getElementById('grafico');
     if (!dias.length) { el.innerHTML = '<div class="vazio">Ainda sem dados diários.</div>'; return; }
     var W = 700, H = 180, pb = 22, pt = 10, max = Math.max.apply(null, dias.map(function (d) { return d.gasto; })) || 1;
     var bw = W / dias.length;

@@ -123,7 +123,16 @@
     padding: 12px 14px !important; outline: none; }
   #login input[type=password]:focus { border-color: var(--acc1) !important; box-shadow: 0 0 0 3px rgba(139,92,246,.25); }
   #login button { padding: 11px; font-weight: 700; }
-  ::-webkit-scrollbar { height: 8px; width: 10px; } ::-webkit-scrollbar-thumb { background: rgba(255,255,255,.12); border-radius: 99px; }
+  .camp-dest { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; margin-bottom: 14px; }
+  .camp-dest .melhor { position: relative; border-radius: 14px; padding: 14px 16px; border: 1px solid rgba(61,220,151,.35);
+    background: linear-gradient(135deg, rgba(61,220,151,.12), rgba(59,130,246,.06)); }
+  .camp-dest .melhor .r { color: var(--mut); font-size: 11px; text-transform: uppercase; letter-spacing: .7px; font-weight: 600; }
+  .camp-dest .melhor .n { font-weight: 700; margin: 4px 0 6px; word-break: break-word; }
+  .camp-dest .melhor .v { font-size: 20px; font-weight: 800; letter-spacing: -.4px; }
+  .tab .grupo td { background: rgba(255,255,255,.03); font-weight: 700; padding-top: 14px; }
+  .tab .diag { display: inline-block; padding: 3px 9px; border-radius: 99px; font-size: 11.5px; font-weight: 600; white-space: nowrap; }
+  .tab .expl { color: var(--mut); font-size: 11.5px; margin-top: 4px; max-width: 360px; }
+  .tab .melhorLinha td { background: rgba(61,220,151,.06); }  ::-webkit-scrollbar { height: 8px; width: 10px; } ::-webkit-scrollbar-thumb { background: rgba(255,255,255,.12); border-radius: 99px; }
 </style>
 </head>
 <body>
@@ -167,6 +176,16 @@
     </div>
     <section class="grade" id="clientes"></section>
     <section class="box" style="margin-top:18px">
+      <h2>Conversões por campanha (Meta · mês atual)</h2>
+      <div class="filtros">
+        <select id="campCliente" onchange="desenharCampanhas()"></select>
+        <button id="campMelhores" onclick="CAMP_MELHORES=!CAMP_MELHORES;desenharCampanhas()">🏆 Só as melhores</button>
+      </div>
+      <div id="campDestaque" class="camp-dest"></div>
+      <div style="overflow-x:auto"><table class="tab" id="campanhas"></table></div>
+      <p class="meta" style="margin:12px 0 0">Cada campanha é comparada só com as campanhas do mesmo cliente que buscam o mesmo resultado
+        (Leads com Leads, Conversas com Conversas). 🏆 = menor custo por resultado. Campanhas de alcance, engajamento ou visitas ao perfil aparecem como 🔹 e não entram na comparação.</p>
+    </section>    <section class="box" style="margin-top:18px">
       <h2>Análise de criativos (Meta · mês atual)</h2>
       <div class="filtros">
         <select id="criCliente" onchange="desenharCriativos()" style="background:var(--card2);border:1px solid var(--line);color:var(--txt);border-radius:8px;padding:8px 12px;font:inherit"></select>
@@ -345,9 +364,56 @@
     desenharAbas();
     document.getElementById('titGrafico').textContent = ABA_CLI ? 'Gasto por dia no mês — ' + ABA_CLI : 'Gasto por dia no mês (todas as contas)';
     document.getElementById('criCliente').style.display = ABA_CLI ? 'none' : '';
-    desenharKpis(); desenharGrafico(); desenharAlertas(); desenharPagamentos(); desenharClientes(); desenharCriativos();
+    desenharKpis(); desenharGrafico(); desenharAlertas(); desenharPagamentos(); desenharClientes(); desenharCampanhas(); desenharCriativos();
   }
 
+  var CAMP_MELHORES = false;
+  function desenharCampanhas() {
+    var todos = (DADOS.campanhas || []);
+    var sel = document.getElementById('campCliente');
+    var nomes = []; todos.forEach(function (c) { if (nomes.indexOf(c.cliente) < 0) nomes.push(c.cliente); });
+    var atual = sel.value;
+    sel.innerHTML = '<option value="">Todos os clientes (' + todos.length + ' campanhas)</option>' +
+      nomes.sort().map(function (n) { return '<option' + (n === atual ? ' selected' : '') + '>' + esc(n) + '</option>'; }).join('');
+    sel.style.display = ABA_CLI ? 'none' : '';
+    document.getElementById('campMelhores').className = CAMP_MELHORES ? 'ativo' : '';
+    var filtroCli = ABA_CLI || sel.value;
+    var base = todos.filter(function (c) { return !filtroCli || c.cliente === filtroCli; });
+    var melhores = base.filter(function (c) { return /^🏆/.test(c.selo); });
+    document.getElementById('campDestaque').innerHTML = melhores.map(function (c) {
+      return '<div class="melhor"><div class="r">🏆 ' + esc(filtroCli ? 'Melhor em ' + c.tipo : c.cliente + ' · ' + c.tipo) + '</div>' +
+        '<div class="n">' + esc(c.nome) + '</div><div class="v">' + brl(c.cpr) + ' <span class="meta">por resultado</span></div>' +
+        '<div class="meta">' + num(c.res) + ' ' + esc(c.tipo) + ' · ' + brl(c.gasto) + ' gastos</div></div>';
+    }).join('');
+    var l = base.filter(function (c) { return !CAMP_MELHORES || /^🏆/.test(c.selo); });
+    var ordemSelo = ['🏆', '🟢', '⚪', '🟠', '🔸', '🔴', '🔹'];
+    l.sort(function (a, b) {
+      if (a.cliente !== b.cliente) return a.cliente.localeCompare(b.cliente, 'pt-BR');
+      if (a.tipo !== b.tipo) return a.tipo.localeCompare(b.tipo, 'pt-BR');
+      var ca = a.cpr == null ? 1e12 : a.cpr, cb = b.cpr == null ? 1e12 : b.cpr;
+      if (ca !== cb) return ca - cb;
+      return b.gasto - a.gasto;
+    });
+    var el = document.getElementById('campanhas');
+    if (!todos.length) { el.innerHTML = '<tr><td class="vazio">Ainda sem dados por campanha. Eles chegam na próxima atualização automática (de hora em hora).</td></tr>'; return; }
+    if (!l.length) { el.innerHTML = '<tr><td class="vazio">Nenhuma campanha com esse filtro.</td></tr>'; return; }
+    var html = '<tr><th>Campanha</th><th class="num">Resultados</th><th class="num">Custo/result.</th><th class="num">Gasto</th>' +
+      '<th class="num">CTR</th><th class="num">CPC</th><th>Diagnóstico</th></tr>';
+    var ult = '';
+    l.forEach(function (c) {
+      if (!filtroCli && c.cliente !== ult) { html += '<tr class="grupo"><td colspan="7">' + esc(c.cliente) + '</td></tr>'; ult = c.cliente; }
+      var cor = /^🏆|^🟢/.test(c.selo) ? 'var(--green)' : /^🔴/.test(c.selo) ? 'var(--red)' : /^(🟠|🔸)/.test(c.selo) ? 'var(--orange)' : 'var(--mut)';
+      html += '<tr class="' + (/^🏆/.test(c.selo) ? 'melhorLinha' : '') + '"><td><b>' + esc(c.nome) + '</b><div class="meta">' +
+        esc([c.status, c.posicao].filter(Boolean).join(' · ')) + '</div></td>' +
+        '<td class="num"><b>' + num(c.res) + '</b><div class="meta">' + esc(c.tipo) + '</div></td>' +
+        '<td class="num"><b>' + (c.cpr != null ? brl(c.cpr) : '—') + '</b></td>' +
+        '<td class="num">' + brl(c.gasto) + (c.parte != null ? '<div class="meta">' + Math.round(c.parte * 100) + '% do cliente</div>' : '') + '</td>' +
+        '<td class="num">' + pct2(c.ctr) + '</td><td class="num">' + (c.cpc != null ? brl(c.cpc) : '—') + '</td>' +
+        '<td><span class="diag" style="color:' + cor + ';background:rgba(255,255,255,.05);border:1px solid ' + cor + '">' + esc(c.selo) + '</span>' +
+        '<div class="expl">' + esc(c.explicacao) + '</div></td></tr>';
+    });
+    el.innerHTML = html;
+  }
   var CRI_SELO = '';
   var ORDEM_SELO = ['🔴', '🟠', '🔸', '🟡', '⚪', '🏆', '🟢', '⏳'];
   function corSelo(s) { return /^🔴/.test(s) ? 'var(--red)' : /^(🟠|🔸)/.test(s) ? 'var(--orange)' : /^🟡/.test(s) ? 'var(--yellow)' : /^🏆/.test(s) ? 'var(--green)' : /^🟢/.test(s) ? 'var(--green)' : 'var(--mut)'; }

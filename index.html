@@ -262,8 +262,8 @@
   }
 
   var CRI_SELO = '';
-  var ORDEM_SELO = ['🔴', '🟠', '🟡', '⚪', '🏆', '🟢', '⏳'];
-  function corSelo(s) { return /^🔴/.test(s) ? 'var(--red)' : /^🟠/.test(s) ? 'var(--orange)' : /^🟡/.test(s) ? 'var(--yellow)' : /^🏆/.test(s) ? 'var(--green)' : /^🟢/.test(s) ? 'var(--green)' : 'var(--mut)'; }
+  var ORDEM_SELO = ['🔴', '🟠', '🔸', '🟡', '⚪', '🏆', '🟢', '⏳'];
+  function corSelo(s) { return /^🔴/.test(s) ? 'var(--red)' : /^(🟠|🔸)/.test(s) ? 'var(--orange)' : /^🟡/.test(s) ? 'var(--yellow)' : /^🏆/.test(s) ? 'var(--green)' : /^🟢/.test(s) ? 'var(--green)' : 'var(--mut)'; }
   function pct2(v) { return v == null ? '—' : (v * 100).toFixed(2).replace('.', ',') + '%'; }
   function num(v) { return (v || 0).toLocaleString('pt-BR'); }
   function filtrarSelo(s) { CRI_SELO = CRI_SELO === s ? '' : s; desenharCriativos(); }

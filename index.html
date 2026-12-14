@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>TP Gestão — Painel</title>
+<style>
+  :root {
+    --bg: #0f1218; --card: #171b24; --card2: #1d2230; --line: #2a3040;
+    --txt: #e8ebf2; --mut: #8b93a7;
+    --red: #ef5350; --orange: #ff9f43; --yellow: #f4c542; --green: #2ecc71; --gray: #6b7280; --blue: #4f8cff;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--txt); font: 14px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
+  header { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    padding: 18px 24px; border-bottom: 1px solid var(--line); position: sticky; top: 0; background: var(--bg); z-index: 5; }
+  h1 { margin: 0; font-size: 20px; letter-spacing: .2px; }
+  h1 small { color: var(--mut); font-weight: 400; font-size: 13px; margin-left: 8px; }
+  .acoes { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .meta { color: var(--mut); font-size: 12px; }
+  button, .btn { background: var(--card2); color: var(--txt); border: 1px solid var(--line); border-radius: 8px;
+    padding: 8px 12px; cursor: pointer; font: inherit; text-decoration: none; }
+  button:hover, .btn:hover { border-color: var(--blue); }
+  button.ativo { background: var(--blue); border-color: var(--blue); color: #fff; }
+  button:disabled { opacity: .5; cursor: wait; }
+  main { padding: 20px 24px 40px; max-width: 1400px; margin: 0 auto; }
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 18px; }
+  .kpi { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
+  .kpi .rot { color: var(--mut); font-size: 12px; text-transform: uppercase; letter-spacing: .5px; }
+  .kpi .val { font-size: 22px; font-weight: 700; margin-top: 4px; }
+  .kpi .sub { color: var(--mut); font-size: 12px; margin-top: 2px; }
+  .linha2 { display: grid; grid-template-columns: 2fr 1fr; gap: 12px; margin-bottom: 18px; }
+  @media (max-width: 900px) { .linha2 { grid-template-columns: 1fr; } }
+  .box { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
+  .box h2 { margin: 0 0 10px; font-size: 14px; color: var(--mut); font-weight: 600; text-transform: uppercase; letter-spacing: .5px; }
+  .alerta { display: flex; gap: 8px; padding: 7px 0; border-bottom: 1px solid var(--line); font-size: 13px; }
+  .alerta:last-child { border-bottom: 0; }
+  .vazio { color: var(--mut); font-size: 13px; }
+  .filtros { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; align-items: center; }
+  .filtros input { background: var(--card2); border: 1px solid var(--line); color: var(--txt); border-radius: 8px; padding: 8px 12px; font: inherit; min-width: 200px; }
+  .grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; }
+  .cli { background: var(--card); border: 1px solid var(--line); border-left: 4px solid var(--gray); border-radius: 12px; padding: 14px 16px; }
+  .cli .topo { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+  .cli .nome { font-weight: 700; font-size: 15px; }
+  .cli .plat { color: var(--mut); font-size: 12px; }
+  .chip { font-size: 12px; padding: 3px 8px; border-radius: 99px; white-space: nowrap; font-weight: 600; }
+  .barra { position: relative; height: 10px; background: var(--card2); border-radius: 99px; margin: 12px 0 6px; overflow: visible; }
+  .barra .enc { height: 100%; border-radius: 99px; max-width: 100%; }
+  .barra .ideal { position: absolute; top: -4px; width: 2px; height: 18px; background: var(--txt); opacity: .7; }
+  .nums { display: flex; justify-content: space-between; font-size: 12px; color: var(--mut); }
+  .nums b { color: var(--txt); }
+  .mini { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
+  .mini div { background: var(--card2); border-radius: 8px; padding: 8px; }
+  .mini .r { color: var(--mut); font-size: 11px; }
+  .mini .v { font-weight: 700; font-size: 14px; }
+  svg text { fill: var(--mut); font-size: 10px; }
+  .tab { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .tab th { text-align: left; color: var(--mut); font-weight: 600; padding: 6px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  .tab td { padding: 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  .tab tr:last-child td { border-bottom: 0; }
+  .tab .num { text-align: right; white-space: nowrap; }
+  .pag { margin-top: 10px; font-size: 12px; color: var(--mut); display: flex; justify-content: space-between; gap: 8px; }
+  .pag b { color: var(--txt); }
+  #carregando { padding: 60px; text-align: center; color: var(--mut); }
+  .erro { background: #3a1d1d; border: 1px solid var(--red); padding: 12px; border-radius: 8px; margin-bottom: 12px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>TP Gestão <small id="mes"></small></h1>
+  <div class="acoes">
+    <span class="meta" id="gerado"></span>
+    <button id="btnAtualizar" onclick="atualizar()">⟳ Recarregar</button>
+    <a class="btn" id="linkPlanilha" target="_blank" rel="noopener">Abrir planilha</a>
+    <button onclick="sair()">Sair</button>
+  </div>
+</header>
+<main>
+  <div id="msgErro"></div>
+  <form id="login" class="box" onsubmit="return entrar(event)" style="max-width:380px;margin:60px auto;display:flex;flex-direction:column;gap:12px">
+    <h2 style="margin:0">Painel protegido</h2>
+    <input id="senha" type="password" placeholder="Senha do painel" autocomplete="current-password" required
+      style="background:var(--card2);border:1px solid var(--line);color:var(--txt);border-radius:8px;padding:10px 12px;font:inherit">
+    <label class="meta"><input type="checkbox" id="lembrar"> Lembrar neste aparelho</label>
+    <button id="btnEntrar" type="submit" class="ativo">Entrar</button>
+    <div id="msgSenha" style="color:var(--red);font-size:13px"></div>
+  </form>
+  <div id="carregando" style="display:none">Carregando painel…</div>
+  <div id="conteudo" style="display:none">
+    <section class="kpis" id="kpis"></section>
+    <section class="linha2">
+      <div class="box"><h2>Gasto por dia no mês (todas as contas)</h2><div id="grafico"></div></div>
+      <div class="box"><h2>Precisa de atenção</h2><div id="alertas"></div></div>
+    </section>
+    <section class="box" style="margin-bottom:18px">
+      <h2>Pagamento das contas Meta</h2>
+      <div style="overflow-x:auto"><table class="tab" id="pagamentos"></table></div>
+    </section>
+    <div class="filtros">
+      <button class="ativo" data-f="todos" onclick="filtrar(this)">Todos</button>
+      <button data-f="Meta" onclick="filtrar(this)">Meta</button>
+      <button data-f="Google" onclick="filtrar(this)">Google</button>
+      <button data-f="atencao" onclick="filtrar(this)">Só atenção</button>
+      <input id="busca" placeholder="Buscar cliente…" oninput="desenharClientes()">
+    </div>
+    <section class="grade" id="clientes"></section>
+  </div>
+</main>
+<script>
+  var DADOS = null, FILTRO = 'todos';
+  var brl = function (v) { return (v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }); };
+  var pct = function (v) { return v == null ? '—' : Math.round(v * 100) + '%'; };
+  var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+
+  function cor(sit) {
+    if (sit.indexOf('🔴') === 0) return 'var(--red)';
+    if (sit.indexOf('🟠') === 0) return 'var(--orange)';
+    if (sit.indexOf('🟡') === 0) return 'var(--yellow)';
+    if (sit.indexOf('🟢') === 0) return 'var(--green)';
+    return 'var(--gray)';
+  }
+  function atencao(p) { return /^(🔴|🟠|🟡)/.test(p.situacao) || !!alertaPag(p); }
+
+  // Pagamento: dias de saldo = saldo ÷ média de gasto por dia no mês
+  function infoPag(p) {
+    if (p.plataforma !== 'Meta' || !DADOS.pagamentos) return null;
+    var pg = DADOS.pagamentos[p.cliente];
+    if (!pg) return null;
+    var media = p.gasto / Math.max(DADOS.diaDoMes || 1, 1);
+    var dias = (pg.prepago && pg.saldo != null && media > 0) ? pg.saldo / media : null;
+    return { forma: pg.forma, prepago: pg.prepago, saldo: pg.saldo, status: pg.status, descricao: pg.descricao, dias: dias, media: media };
+  }
+  function alertaPag(p) {
+    var i = infoPag(p);
+    if (!i) return '';
+    if (i.status && i.status !== 'Ativa') return 'Conta: ' + i.status;
+    if (i.dias != null && i.dias < 3) return 'Saldo para ~' + i.dias.toFixed(1).replace('.', ',') + ' dia(s)';
+    return '';
+  }
+  function corDias(d) { return d == null ? 'var(--mut)' : d < 3 ? 'var(--red)' : d < 7 ? 'var(--yellow)' : 'var(--green)'; }
+
+  // ---------- Dados criptografados (data.json) + senha ----------
+  var CHAVE = null; // chave derivada da senha (fica só na memória, ou no aparelho se marcar "lembrar")
+  var te = new TextEncoder();
+  function b64d(s) { var b = atob(s), u = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; }
+  function b64e(u) { var s = ''; for (var i = 0; i < u.length; i++) s += String.fromCharCode(u[i]); return btoa(s); }
+  function junta(a, b) { var r = new Uint8Array(a.length + b.length); r.set(a); r.set(b, a.length); return r; }
+  function int4(i) { return new Uint8Array([(i >>> 24) & 255, (i >>> 16) & 255, (i >>> 8) & 255, i & 255]); }
+  async function hmac(chave, msg) {
+    var k = await crypto.subtle.importKey('raw', chave, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+    return new Uint8Array(await crypto.subtle.sign('HMAC', k, msg));
+  }
+  async function derivar(senha, sal, iter) {
+    var base = await crypto.subtle.importKey('raw', te.encode(senha), 'PBKDF2', false, ['deriveBits']);
+    return new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: sal, iterations: iter }, base, 256));
+  }
+  async function decifrar(pacote, chave) {
+    var kEnc = await hmac(chave, te.encode('enc')), kMac = await hmac(chave, te.encode('mac'));
+    var nonce = b64d(pacote.nonce), ct = b64d(pacote.ct), tag = b64d(pacote.tag);
+    var conf = await hmac(kMac, junta(nonce, ct));
+    var ok = conf.length === tag.length;
+    for (var i = 0; i < conf.length && ok; i++) if (conf[i] !== tag[i]) ok = false;
+    if (!ok) throw new Error('senha');
+    var pt = new Uint8Array(ct.length);
+    for (var p = 0, bloco = 0; p < ct.length; bloco++) {
+      var ks = await hmac(kEnc, junta(nonce, int4(bloco)));
+      for (var j = 0; j < 32 && p < ct.length; j++, p++) pt[p] = ct[p] ^ ks[j];
+    }
+    return JSON.parse(new TextDecoder().decode(pt));
+  }
+  async function baixarPacote() {
+    var r = await fetch('data.json?t=' + Date.now(), { cache: 'no-store' });
+    if (!r.ok) throw new Error('Não encontrei os dados (data.json). A planilha já publicou no GitHub?');
+    return r.json();
+  }
+
+  async function entrar(ev) {
+    ev.preventDefault();
+    var msg = document.getElementById('msgSenha'), btn = document.getElementById('btnEntrar');
+    msg.textContent = ''; btn.disabled = true; btn.textContent = 'Abrindo…';
+    try {
+      var pacote = await baixarPacote();
+      var chave = await derivar(document.getElementById('senha').value, b64d(pacote.sal), pacote.iter);
+      var d = await decifrar(pacote, chave);
+      CHAVE = chave;
+      if (document.getElementById('lembrar').checked) localStorage.setItem('tpChave', b64e(chave) + '|' + pacote.sal);
+      document.getElementById('login').style.display = 'none';
+      mostrar(d);
+    } catch (e) {
+      msg.textContent = e.message === 'senha' ? 'Senha incorreta.' : 'Erro: ' + e.message;
+    }
+    btn.disabled = false; btn.textContent = 'Entrar';
+    return false;
+  }
+  function sair() { localStorage.removeItem('tpChave'); CHAVE = null; location.reload(); }
+
+  async function carregar() {
+    if (!CHAVE) return;
+    try { mostrar(await decifrar(await baixarPacote(), CHAVE)); }
+    catch (e) { falhou(e.message === 'senha' ? 'a senha mudou; clique em Sair e entre de novo.' : e); }
+  }
+  function atualizar() { carregar(); }
+  function falhou(e) {
+    document.getElementById('carregando').style.display = 'none';
+    document.getElementById('msgErro').innerHTML = '<div class="erro">Erro ao carregar: ' + esc(e && e.message || e) + '</div>';
+  }
+  (async function iniciar() {
+    var salvo = localStorage.getItem('tpChave');
+    if (!salvo) return;
+    try {
+      var pacote = await baixarPacote(), partes = salvo.split('|');
+      if (partes[1] !== pacote.sal) { localStorage.removeItem('tpChave'); return; }
+      var d = await decifrar(pacote, b64d(partes[0]));
+      CHAVE = b64d(partes[0]);
+      document.getElementById('login').style.display = 'none';
+      mostrar(d);
+    } catch (e) { localStorage.removeItem('tpChave'); }
+  })();
+
+  function mostrar(d) {
+    DADOS = d;
+    document.getElementById('msgErro').innerHTML = '';
+    document.getElementById('carregando').style.display = 'none';
+    document.getElementById('conteudo').style.display = '';
+    document.getElementById('mes').textContent = 'Painel de ' + d.mes;
+    document.getElementById('gerado').textContent = 'Atualizado em ' + d.geradoEm;
+    document.getElementById('linkPlanilha').href = d.urlPlanilha;
+    desenharKpis(); desenharGrafico(); desenharAlertas(); desenharPagamentos(); desenharClientes();
+  }
+
+  function desenharPagamentos() {
+    var l = linhasBase().filter(function (p) { return p.plataforma === 'Meta'; })
+      .map(function (p) { return { p: p, i: infoPag(p) }; })
+      .sort(function (a, b) {
+        var da = a.i && a.i.dias != null ? a.i.dias : 1e9, db = b.i && b.i.dias != null ? b.i.dias : 1e9;
+        return da - db;
+      });
+    var el = document.getElementById('pagamentos');
+    if (!l.some(function (x) { return x.i; })) {
+      el.innerHTML = '<tr><td class="vazio">Ainda sem dados de pagamento. Clique em “Atualizar agora”.</td></tr>';
+      return;
+    }
+    el.innerHTML = '<tr><th>Cliente</th><th>Forma de pagamento</th><th class="num">Saldo (Pix/boleto)</th>' +
+      '<th class="num">Gasto médio/dia</th><th class="num">Dura cerca de</th><th>Status</th></tr>' +
+      l.map(function (x) {
+        var i = x.i || {};
+        var st = i.status || '—';
+        return '<tr><td><b>' + esc(x.p.cliente) + '</b></td>' +
+          '<td>' + esc(i.forma || '—') + (i.descricao && !i.prepago ? '<br><span class="meta">' + esc(i.descricao) + '</span>' : '') + '</td>' +
+          '<td class="num">' + (i.prepago ? (i.saldo != null ? '<b>' + brl(i.saldo) + '</b>' : '<span class="meta">' + esc(i.descricao || 'não informado') + '</span>') : '<span class="meta">—</span>') + '</td>' +
+          '<td class="num">' + brl(i.media) + '</td>' +
+          '<td class="num" style="color:' + corDias(i.dias) + ';font-weight:700">' + (i.dias != null ? i.dias.toFixed(1).replace('.', ',') + ' dias' : '—') + '</td>' +
+          '<td style="color:' + (st === 'Ativa' ? 'var(--green)' : st === '—' ? 'var(--mut)' : 'var(--red)') + '">' + esc(st) + '</td></tr>';
+      }).join('');
+  }
+
+  function linhasBase() { return DADOS.painel.filter(function (p) { return p.plataforma !== 'Total'; }); }
+
+  function desenharKpis() {
+    var l = linhasBase(), verba = 0, gasto = 0, ideal = 0, conv = 0, proj = 0, imp = 0, cli = 0;
+    l.forEach(function (p) { verba += p.verba; gasto += p.gasto; ideal += p.ideal; conv += p.conversoes; proj += p.projecao;
+      imp += p.impressoes || 0; cli += p.cliques || 0; });
+    var nAt = l.filter(atencao).length;
+    var k = [
+      ['Verba do mês', brl(verba), l.length + ' contas'],
+      ['Gasto até agora', brl(gasto), pct(verba ? gasto / verba : null) + ' da verba'],
+      ['Ideal até hoje', brl(ideal), (gasto >= ideal ? '+' : '') + brl(gasto - ideal) + ' de diferença'],
+      ['Projeção do mês', brl(proj), pct(verba ? proj / verba : null) + ' da verba'],
+      ['Conversões', conv.toLocaleString('pt-BR'), 'conversas, leads, compras e cadastros'],
+      ['CTR (link)', imp ? (cli / imp * 100).toFixed(2).replace('.', ',') + '%' : '—', cli.toLocaleString('pt-BR') + ' cliques no link'],
+      ['CPC (link)', cli ? brl(gasto / cli) : '—', imp.toLocaleString('pt-BR') + ' impressões'],
+      ['Precisam de atenção', nAt, 'de ' + l.length + ' contas'],
+    ];
+    document.getElementById('kpis').innerHTML = k.map(function (x) {
+      return '<div class="kpi"><div class="rot">' + x[0] + '</div><div class="val">' + x[1] + '</div><div class="sub">' + x[2] + '</div></div>';
+    }).join('');
+  }
+
+  function desenharGrafico() {
+    var dias = DADOS.dias, el = document.getElementById('grafico');
+    if (!dias.length) { el.innerHTML = '<div class="vazio">Ainda sem dados diários.</div>'; return; }
+    var W = 700, H = 180, pb = 22, pt = 10, max = Math.max.apply(null, dias.map(function (d) { return d.gasto; })) || 1;
+    var bw = W / dias.length;
+    var barras = dias.map(function (d, i) {
+      var h = (H - pb - pt) * d.gasto / max, x = i * bw + bw * 0.15, y = H - pb - h;
+      return '<rect x="' + x + '" y="' + y + '" width="' + (bw * 0.7) + '" height="' + h + '" rx="3" fill="#4f8cff"><title>' +
+        d.dia + ': ' + brl(d.gasto) + '</title></rect>' +
+        ((dias.length <= 16 || i % 2 === 0) ? '<text x="' + (i * bw + bw / 2) + '" y="' + (H - 6) + '" text-anchor="middle">' + d.dia.slice(0, 2) + '</text>' : '');
+    }).join('');
+    el.innerHTML = '<svg viewBox="0 0 ' + W + ' ' + H + '" width="100%" preserveAspectRatio="none" style="height:180px">' +
+      '<text x="0" y="10">máx. ' + brl(max) + '/dia</text>' + barras + '</svg>';
+  }
+
+  function desenharAlertas() {
+    var a = linhasBase().filter(atencao).sort(function (x, y) { return (y.pct || 0) - (x.pct || 0); });
+    document.getElementById('alertas').innerHTML = a.length ? a.map(function (p) {
+      var ap = alertaPag(p);
+      return '<div class="alerta"><span>' + esc(p.situacao.slice(0, 2)) + '</span><span><b>' + esc(p.cliente) + '</b> · ' +
+        esc(p.plataforma) + '<br><span class="meta">' + esc(p.situacao.slice(2).trim()) + ' — ' + brl(p.gasto) + ' de ' +
+        brl(p.verba) + ' (' + pct(p.pct) + ')</span>' +
+        (ap ? '<br><span style="color:var(--red);font-size:12px">💳 ' + esc(ap) + '</span>' : '') + '</span></div>';
+    }).join('') : '<div class="vazio">Tudo no ritmo. 👍</div>';
+  }
+
+  function linhaPag(p) {
+    var i = infoPag(p);
+    if (!i) return '';
+    var dir = i.prepago
+      ? (i.saldo != null ? 'Saldo <b>' + brl(i.saldo) + '</b> · <span style="color:' + corDias(i.dias) + '">' +
+          (i.dias != null ? '~' + i.dias.toFixed(1).replace('.', ',') + ' dias' : '') + '</span>' : 'Saldo não informado')
+      : (i.status && i.status !== 'Ativa' ? '<span style="color:var(--red)">' + esc(i.status) + '</span>' : '');
+    return '<div class="pag"><span>💳 ' + esc(i.forma) + '</span><span>' + dir + '</span></div>';
+  }
+
+  function filtrar(b) {
+    FILTRO = b.getAttribute('data-f');
+    document.querySelectorAll('.filtros button').forEach(function (x) { x.classList.toggle('ativo', x === b); });
+    desenharClientes();
+  }
+
+  function desenharClientes() {
+    var q = (document.getElementById('busca').value || '').toLowerCase();
+    var l = linhasBase().filter(function (p) {
+      if (FILTRO === 'Meta' || FILTRO === 'Google') { if (p.plataforma !== FILTRO) return false; }
+      if (FILTRO === 'atencao' && !atencao(p)) return false;
+      return !q || p.cliente.toLowerCase().indexOf(q) >= 0;
+    });
+    document.getElementById('clientes').innerHTML = l.length ? l.map(function (p) {
+      var c = cor(p.situacao), uso = p.verba ? p.gasto / p.verba : 0, idealPct = p.verba ? p.ideal / p.verba : 0;
+      return '<div class="cli" style="border-left-color:' + c + '">' +
+        '<div class="topo"><div><div class="nome">' + esc(p.cliente) + '</div><div class="plat">' + esc(p.plataforma) +
+        (p.atualizado ? ' · dados de ' + esc(p.atualizado) : '') + '</div></div>' +
+        '<span class="chip" style="background:' + c + '22;color:' + c + '">' + esc(p.situacao) + '</span></div>' +
+        '<div class="barra"><div class="enc" style="width:' + Math.min(uso * 100, 100) + '%;background:' + c + '"></div>' +
+        (p.verba ? '<div class="ideal" title="Ideal até hoje" style="left:' + Math.min(idealPct * 100, 100) + '%"></div>' : '') + '</div>' +
+        '<div class="nums"><span><b>' + brl(p.gasto) + '</b> de ' + brl(p.verba) + '</span><span><b>' + pct(p.pct) + '</b></span></div>' +
+        '<div class="mini">' +
+          '<div><div class="r">Projeção</div><div class="v">' + brl(p.projecao) + '</div></div>' +
+          '<div><div class="r">Conversões</div><div class="v">' + p.conversoes + (p.metaConv ? ' / ' + p.metaConv : '') + '</div></div>' +
+          '<div><div class="r">CPA</div><div class="v">' + (p.cpa == null ? '—' : brl(p.cpa)) + '</div></div>' +
+          '<div><div class="r">CTR (link)</div><div class="v">' + (p.ctr == null ? '—' : (p.ctr * 100).toFixed(2).replace('.', ',') + '%') + '</div></div>' +
+          '<div><div class="r">CPC (link)</div><div class="v">' + (p.cpc == null ? '—' : brl(p.cpc)) + '</div></div>' +
+          '<div><div class="r">Cliques</div><div class="v">' + (p.cliques || 0).toLocaleString('pt-BR') + '</div></div>' +
+        '</div>' + (p.tipos ? '<div class="pag"><span>🎯 ' + esc(p.tipos) + '</span></div>' : '') + linhaPag(p) + '</div>';
+    }).join('') : '<div class="vazio">Nenhum cliente neste filtro.</div>';
+  }
+
+  setInterval(carregar, 5 * 60 * 1000); // busca os dados novos a cada 5 minutos (a planilha publica de hora em hora)
+</script>
+</body>
+</html>

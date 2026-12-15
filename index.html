@@ -132,7 +132,44 @@
   .tab .grupo td { background: rgba(255,255,255,.03); font-weight: 700; padding-top: 14px; }
   .tab .diag { display: inline-block; padding: 3px 9px; border-radius: 99px; font-size: 11.5px; font-weight: 600; white-space: nowrap; }
   .tab .expl { color: var(--mut); font-size: 11.5px; margin-top: 4px; max-width: 360px; }
-  .tab .melhorLinha td { background: rgba(61,220,151,.06); }  ::-webkit-scrollbar { height: 8px; width: 10px; } ::-webkit-scrollbar-thumb { background: rgba(255,255,255,.12); border-radius: 99px; }
+  .tab .melhorLinha td { background: rgba(61,220,151,.06); }  .soc-cli { border-bottom: 0; margin-bottom: 8px; }
+  .soc-topo { display: flex; gap: 22px; align-items: center; margin-bottom: 18px; }
+  .soc-nome { font-size: 20px; font-weight: 800; letter-spacing: -.3px; }
+  .soc-resumo { margin: 8px 0; color: #d4d8e4; line-height: 1.6; }
+  .anel { border-radius: 50%; display: grid; place-items: center; flex: none; position: relative; }
+  .anel::before { content: ""; position: absolute; inset: 7px; border-radius: 50%; background: #0d0f15; }
+  .anel span { position: relative; font-weight: 800; font-size: 18px; }
+  .soc-grid3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; margin-bottom: 20px; }
+  .soc-nota { display: flex; gap: 14px; align-items: flex-start; margin-bottom: 10px; }
+  .soc-nota p { margin: 0; color: #c9cede; font-size: 13px; }
+  .soc-ul { margin: 6px 0 10px; padding-left: 18px; color: #d4d8e4; font-size: 13px; line-height: 1.55; }
+  .soc-ul li { margin-bottom: 4px; }
+  .soc-campo { margin-bottom: 12px; position: relative; }
+  .soc-campo p { margin: 4px 0 0; color: #d4d8e4; font-size: 13px; }
+  .r { color: var(--mut); font-size: 11px; text-transform: uppercase; letter-spacing: .7px; font-weight: 600; }
+  .soc-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; }
+  .soc-chip { display: inline-block; margin: 4px 4px 0 0; background: var(--card2); border: 1px solid var(--line); font-weight: 500; }
+  .soc-pilar { margin-bottom: 14px; }
+  .soc-pilar .topo { display: flex; justify-content: space-between; }
+  .soc-pilar .barra { margin: 6px 0; }
+  .leg { white-space: pre-wrap; background: rgba(255,255,255,.035); border: 1px solid rgba(255,255,255,.06); border-radius: 10px;
+    padding: 10px 12px; margin-top: 6px; font-size: 13px; line-height: 1.55; color: #e2e5ee; }
+  .copiar { position: absolute; right: 0; top: -4px; padding: 3px 10px; font-size: 11.5px; border-radius: 8px; }
+  .soc-posts { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 14px; }
+  .post { background: rgba(255,255,255,.03); border: 1px solid var(--line); border-radius: 16px; padding: 14px 16px; }
+  .post-cab { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+  .post-data { display: flex; flex-direction: column; }
+  .post-data b { font-size: 18px; letter-spacing: -.3px; }
+  .post-data span { color: var(--mut); font-size: 12px; }
+  .soc-fmt { background: var(--grad); color: #fff; }
+  .post-tema { font-weight: 700; margin-bottom: 2px; }
+  .post-gancho { margin: 8px 0; font-size: 13px; color: #d4d8e4; }
+  details summary { cursor: pointer; color: #a5b4fc; font-size: 12.5px; font-weight: 600; margin-top: 6px; }
+  .soc-det { border-bottom: 1px solid var(--line); padding: 10px 0; position: relative; }
+  .soc-det summary { color: var(--txt); list-style: none; }
+  .soc-det .copiar { top: 44px; }
+  @media (max-width: 640px) { .soc-topo { flex-direction: column; align-items: flex-start; } }
+  ::-webkit-scrollbar { height: 8px; width: 10px; } ::-webkit-scrollbar-thumb { background: rgba(255,255,255,.12); border-radius: 99px; }
 </style>
 </head>
 <body>
@@ -158,6 +195,7 @@
   <div id="carregando" style="display:none">Carregando painel…</div>
   <div id="conteudo" style="display:none">
     <nav class="abas" id="abas"></nav>
+    <section id="social" style="display:none"></section>
     <section class="kpis" id="kpis"></section>
     <section class="linha2">
       <div class="box"><h2 id="titGrafico">Gasto por dia no mês (todas as contas)</h2><div id="grafico"></div></div>
@@ -324,7 +362,8 @@
     document.getElementById('gerado').textContent = 'Atualizado em ' + d.geradoEm;
     document.getElementById('linkPlanilha').href = d.urlPlanilha;
     var h = decodeURIComponent((location.hash || '').slice(1));
-    if (h && DADOS.painel.some(function (p) { return p.cliente === h; })) ABA_CLI = h;
+    if (h === 'social') MODO = 'social';
+    else if (h && DADOS.painel.some(function (p) { return p.cliente === h; })) ABA_CLI = h;
     redesenhar();
   }
 
@@ -343,6 +382,7 @@
   }
   function irAba(i) {
     var n = nomesClientes();
+    MODO = 'trafego';
     ABA_CLI = i < 0 ? '' : n[i];
     CRI_SELO = '';
     try { history.replaceState(null, '', ABA_CLI ? '#' + encodeURIComponent(ABA_CLI) : location.pathname + location.search); } catch (e) {}
@@ -352,9 +392,10 @@
   function desenharAbas() {
     var n = nomesClientes();
     document.getElementById('abas').innerHTML =
-      '<button class="' + (ABA_CLI ? '' : 'ativo') + '" onclick="irAba(-1)">📊 Visão geral</button>' +
+      '<button class="' + (ABA_CLI || MODO === 'social' ? '' : 'ativo') + '" onclick="irAba(-1)">📊 Visão geral</button>' +
+      '<button class="' + (MODO === 'social' ? 'ativo' : '') + '" onclick="irSocial()">📱 Social Media</button>' +
       n.map(function (nome, i) {
-        return '<button class="' + (ABA_CLI === nome ? 'ativo' : '') + '" onclick="irAba(' + i + ')"><span class="ponto" style="background:' +
+        return '<button class="' + (MODO !== 'social' && ABA_CLI === nome ? 'ativo' : '') + '" onclick="irAba(' + i + ')"><span class="ponto" style="background:' +
           corCliente(nome) + '"></span>' + esc(nome) + '</button>';
       }).join('');
     var ativo = document.querySelector('#abas button.ativo');
@@ -362,9 +403,104 @@
   }
   function redesenhar() {
     desenharAbas();
+    var soc = MODO === 'social';
+    Array.prototype.forEach.call(document.getElementById('conteudo').children, function (e) {
+      if (e.id !== 'abas') e.style.display = (e.id === 'social') === soc ? '' : 'none';
+    });
+    if (soc) { desenharSocial(); return; }
     document.getElementById('titGrafico').textContent = ABA_CLI ? 'Gasto por dia no mês — ' + ABA_CLI : 'Gasto por dia no mês (todas as contas)';
     document.getElementById('criCliente').style.display = ABA_CLI ? 'none' : '';
     desenharKpis(); desenharGrafico(); desenharAlertas(); desenharPagamentos(); desenharClientes(); desenharCampanhas(); desenharCriativos();
+  }
+
+  // ---------- Aba Social Media (IA) ----------
+  var MODO = 'trafego', SOC_CLI = '', SOC_TXT = [];
+  function irSocial() {
+    MODO = 'social'; ABA_CLI = '';
+    try { history.replaceState(null, '', '#social'); } catch (e) {}
+    redesenhar(); window.scrollTo(0, 0);
+  }
+  function escolherSocial(i) { SOC_CLI = (DADOS.social || [])[i].cliente; desenharSocial(); }
+  function copiar(i, btn) {
+    var t = SOC_TXT[i] || '';
+    var ok = function () { btn.textContent = 'Copiado ✓'; setTimeout(function () { btn.textContent = 'Copiar'; }, 1500); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(ok, function () { prompt('Copie:', t); });
+    else { var a = document.createElement('textarea'); a.value = t; document.body.appendChild(a); a.select(); try { document.execCommand('copy'); ok(); } catch (e) {} a.remove(); }
+  }
+  function btnCopiar(t) { SOC_TXT.push(t); return '<button class="copiar" onclick="copiar(' + (SOC_TXT.length - 1) + ',this)">Copiar</button>'; }
+  function corNota(n) { return n == null ? 'var(--gray)' : n >= 75 ? 'var(--green)' : n >= 50 ? 'var(--yellow)' : 'var(--red)'; }
+  function anel(n, tam) {
+    var v = Math.max(0, Math.min(100, +n || 0)), c = corNota(n);
+    return '<div class="anel" style="width:' + tam + 'px;height:' + tam + 'px;background:conic-gradient(' + c + ' ' + (v * 3.6) + 'deg, rgba(255,255,255,.07) 0)"><span>' + (n == null || n === '' ? '—' : Math.round(v)) + '</span></div>';
+  }
+  function lista(a) { return (a || []).filter(Boolean).length ? '<ul class="soc-ul">' + a.filter(Boolean).map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' : '<div class="vazio">—</div>'; }
+  function desenharSocial() {
+    var el = document.getElementById('social');
+    var todos = DADOS.social || [];
+    SOC_TXT = [];
+    if (!todos.length) {
+      el.innerHTML = '<div class="box"><h2>Social Media com IA</h2><div class="vazio" style="line-height:1.7">Ainda não há análises.<br>' +
+        '1. Na planilha, menu <b>TP Gestão → Social Media: salvar chave do Gemini</b>.<br>' +
+        '2. Na aba <b>Social Media</b>, cole o Instagram, o link do Google Meu Negócio e o site de cada cliente.<br>' +
+        '3. Menu <b>TP Gestão → Social Media: gerar análise com IA</b>. O resultado aparece aqui.</div></div>';
+      return;
+    }
+    if (!SOC_CLI || !todos.some(function (s) { return s.cliente === SOC_CLI; })) SOC_CLI = todos[0].cliente;
+    var s = todos.filter(function (x) { return x.cliente === SOC_CLI; })[0], d = s.dados || {}, m = d.metricas || {};
+    var h = '<div class="abas soc-cli">' + todos.map(function (x, i) {
+      return '<button class="' + (x.cliente === SOC_CLI ? 'ativo' : '') + '" onclick="escolherSocial(' + i + ')">' +
+        '<span class="ponto" style="background:' + corNota(x.dados && x.dados.nota_geral) + '"></span>' + esc(x.cliente) + '</button>';
+    }).join('') + '</div>';
+    h += '<div class="box soc-topo">' + anel(d.nota_geral, 96) + '<div style="min-width:0;flex:1"><div class="soc-nome">' + esc(s.cliente) +
+      (d.perfil_ig && d.perfil_ig.usuario ? ' <span class="meta">@' + esc(d.perfil_ig.usuario) + '</span>' : '') + '</div>' +
+      '<p class="soc-resumo">' + esc(d.resumo || '') + '</p><div class="meta">Análise feita pela IA em ' + esc(s.geradoEm) + ' · ' + esc(d.fontes || '') + '</div></div></div>';
+    var k = [['Seguidores', m.seguidores != null ? num(m.seguidores) : '—'], ['Engajamento', m.taxa_engajamento_pct != null ? String(m.taxa_engajamento_pct).replace('.', ',') + '%' : '—'],
+      ['Posts por semana', m.posts_por_semana != null ? String(m.posts_por_semana).replace('.', ',') : '—'], ['Média de curtidas', m.media_curtidas != null ? num(Math.round(m.media_curtidas)) : '—'],
+      ['Nota no Google', m.nota_google ? String(m.nota_google).replace('.', ',') + ' ★' : '—'], ['Avaliações no Google', m.avaliacoes_google ? num(m.avaliacoes_google) : '—']];
+    h += '<section class="kpis">' + k.map(function (x) { return '<div class="kpi"><div class="rot">' + x[0] + '</div><div class="val">' + x[1] + '</div></div>'; }).join('') + '</section>';
+    var ig = d.instagram || {}, gm = d.google_meu_negocio || {}, st = d.site || {};
+    h += '<div class="soc-grid3">' +
+      '<div class="box"><h2>Instagram</h2><div class="soc-nota">' + anel(ig.nota, 56) + '<div><b>Pontos fortes</b>' + lista(ig.pontos_fortes) + '</div></div><b>Pontos a melhorar</b>' + lista(ig.pontos_fracos) + '</div>' +
+      '<div class="box"><h2>Google Meu Negócio</h2><div class="soc-nota">' + anel(gm.nota, 56) + '<p>' + esc(gm.situacao || '') + '</p></div><b>O que fazer</b>' + lista(gm.acoes) + '</div>' +
+      '<div class="box"><h2>Site</h2><div class="soc-nota">' + anel(st.nota, 56) + '<p>' + esc(st.situacao || '') + '</p></div><b>O que fazer</b>' + lista(st.acoes) + '</div></div>';
+    var po = d.posicionamento || {};
+    h += '<div class="linha2"><div class="box"><h2>Perfil do Instagram</h2>' +
+      '<div class="soc-campo"><span class="r">Bio sugerida</span>' + btnCopiar(ig.bio_sugerida || '') + '<div class="leg">' + esc(ig.bio_sugerida || '—') + '</div></div>' +
+      '<div class="soc-campo"><span class="r">Destaques sugeridos</span><div>' + (ig.destaques_sugeridos || []).map(function (x) { return '<span class="chip soc-chip">' + esc(x) + '</span>'; }).join(' ') + '</div></div>' +
+      '<div class="soc-3"><div><span class="r">Formatos que funcionam</span><p>' + esc(ig.formatos_que_funcionam || '—') + '</p></div>' +
+      '<div><span class="r">Frequência</span><p>' + esc(ig.frequencia_recomendada || '—') + '</p></div>' +
+      '<div><span class="r">Melhores horários</span><p>' + esc(ig.melhores_horarios || '—') + '</p></div></div></div>' +
+      '<div class="box"><h2>Prioridades da semana</h2>' + lista(d.prioridades_da_semana) + '</div></div>';
+    h += '<div class="linha2"><div class="box"><h2>Posicionamento</h2><div class="soc-campo"><span class="r">Público-alvo</span><p>' + esc(po.publico_alvo || '—') + '</p></div>' +
+      '<div class="soc-campo"><span class="r">Tom de voz</span><p>' + esc(po.tom_de_voz || '—') + '</p></div><span class="r">Diferenciais</span>' + lista(po.diferenciais) + '</div>' +
+      '<div class="box"><h2>Pilares de conteúdo</h2>' + (d.pilares || []).map(function (p) {
+        return '<div class="soc-pilar"><div class="topo"><b>' + esc(p.nome) + '</b><span class="meta">' + (p.percentual || 0) + '%</span></div>' +
+          '<div class="barra"><div class="enc" style="width:' + Math.min(100, p.percentual || 0) + '%;background:var(--grad);color:var(--acc1)"></div></div><div class="meta">' + esc(p.descricao || '') + '</div></div>';
+      }).join('') + '</div></div>';
+    h += '<div class="box" style="margin-bottom:18px"><h2>Calendário de posts (próximas 4 semanas)</h2><div class="soc-posts">' + (d.calendario || []).map(function (p) {
+      var leg = [p.legenda, p.cta, p.hashtags].filter(Boolean).join('\n\n');
+      return '<div class="post"><div class="post-cab"><div class="post-data"><b>' + esc(p.data || '') + '</b><span>' + esc(p.dia_semana || '') + (p.horario ? ' · ' + esc(p.horario) : '') + '</span></div>' +
+        '<span class="chip soc-fmt">' + esc(p.formato || '') + '</span></div>' +
+        '<div class="post-tema">' + esc(p.tema || '') + '</div><div class="meta">Pilar: ' + esc(p.pilar || '—') + '</div>' +
+        (p.gancho ? '<div class="post-gancho">🎯 ' + esc(p.gancho) + '</div>' : '') +
+        '<div class="soc-campo"><span class="r">Legenda</span>' + btnCopiar(leg) + '<div class="leg">' + esc(leg) + '</div></div>' +
+        (p.roteiro_ou_slides ? '<details><summary>Roteiro / slides</summary><div class="leg">' + esc(p.roteiro_ou_slides) + '</div></details>' : '') + '</div>';
+    }).join('') + '</div></div>';
+    h += '<div class="linha2"><div class="box"><h2>Ideias de Reels</h2>' + (d.ideias_reels || []).map(function (r) {
+      return '<details class="soc-det"><summary><b>' + esc(r.titulo || '') + '</b><div class="meta">🎯 ' + esc(r.gancho || '') + '</div></summary>' + btnCopiar(r.roteiro || '') + '<div class="leg">' + esc(r.roteiro || '') + '</div></details>';
+    }).join('') + '</div>' +
+      '<div class="box"><h2>Respostas para avaliações do Google</h2>' + (d.respostas_avaliacoes || []).map(function (r) {
+        return '<div class="soc-campo"><span class="r">' + esc(r.situacao || '') + '</span>' + btnCopiar(r.resposta || '') + '<div class="leg">' + esc(r.resposta || '') + '</div></div>';
+      }).join('') + '</div></div>';
+    if ((d.top_posts || []).length) {
+      h += '<div class="box"><h2>Posts que mais engajaram</h2><div style="overflow-x:auto"><table class="tab"><tr><th>Data</th><th>Tipo</th><th class="num">Curtidas</th><th class="num">Comentários</th><th class="num">Alcance</th><th>Legenda</th></tr>' +
+        d.top_posts.map(function (p) {
+          return '<tr><td>' + esc(String(p.data || '').slice(0, 10)) + '</td><td>' + esc(p.tipo || '') + '</td><td class="num">' + num(p.curtidas) + '</td><td class="num">' + num(p.comentarios) + '</td><td class="num">' +
+            (p.alcance != null ? num(p.alcance) : '—') + '</td><td>' + (p.link ? '<a href="' + esc(p.link) + '" target="_blank" rel="noopener" style="color:#a5b4fc">' : '') + esc(String(p.legenda || '').slice(0, 90)) + (p.link ? '</a>' : '') + '</td></tr>';
+        }).join('') + '</table></div></div>';
+    }
+    h += '<p class="meta" style="margin-top:14px">Conteúdo gerado por IA (Gemini) a partir dos dados coletados. Revise antes de postar: nada é publicado automaticamente.</p>';
+    el.innerHTML = h;
   }
 
   var CAMP_MELHORES = false;

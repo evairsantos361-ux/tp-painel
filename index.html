@@ -468,6 +468,7 @@
     var msg = document.getElementById('socMsg'), btn = document.getElementById('socBtn');
     if (!f.instagram && !f.google && !f.site) { msg.innerHTML = '⚠️ Cole pelo menos um link: Instagram, Google Meu Negócio ou site.'; return; }
     if (!(window.google && google.script && google.script.run)) {
+      if (DADOS.urlApi && typeof CHAVE !== 'undefined' && CHAVE) { analisarPelaApi(f, btn, msg); return; }
       msg.innerHTML = 'Este painel só mostra as análises: a IA roda pela planilha. Abra a <a href="' + esc(DADOS.urlPlanilha || '#') +
         '" target="_blank" rel="noopener" style="color:#a5b4fc">planilha</a> → menu <b>TP Gestão → Social Media: analisar um perfil agora</b>. ' +
         'Depois recarregue esta página para ver a análise aqui também.';
@@ -486,7 +487,27 @@
       msg.innerHTML = '❌ ' + esc((e && e.message) || String(e));
     }).analisarPerfilAgora(f);
   }
-  function desenharSocial() {
+  // Painel do GitHub: chama a IA pela API do Apps Script, com o pedido assinado pela chave da senha do painel.
+  async function analisarPelaApi(f, btn, msg) {
+    btn.disabled = true; btn.textContent = '⏳ Analisando...';
+    msg.innerHTML = 'A IA está lendo o Instagram, o Google e o site e montando a análise. Leva de 1 a 3 minutos — não feche esta página.';
+    try {
+      var corpo = JSON.stringify({ acao: 'social', f: f, ts: Date.now() });
+      var kApi = await hmac(CHAVE, te.encode('api'));
+      var sig = b64e(await hmac(kApi, te.encode(corpo)));
+      var resp = await fetch(DADOS.urlApi, { method: 'POST', body: JSON.stringify({ corpo: corpo, sig: sig }) });
+      var j = await resp.json();
+      if (!j.ok) throw new Error(j.erro || 'falha no servidor');
+      var r = j.r;
+      msg.innerHTML = '✅ Análise de <b>' + esc(r.cliente) + '</b> pronta.';
+      DADOS.social = [r].concat((DADOS.social || []).filter(function (x) { return x.cliente !== r.cliente; }));
+      SOC_CLI = r.cliente; desenharSocial();
+      var res = document.getElementById('socRes'); if (res && res.scrollIntoView) res.scrollIntoView({ behavior: 'smooth' });
+    } catch (e) {
+      msg.innerHTML = '❌ ' + esc((e && e.message) || String(e));
+    }
+    btn.disabled = false; btn.textContent = '✨ Analisar agora';
+  }  function desenharSocial() {
     var el = formSocial(document.getElementById('social'));
     var todos = DADOS.social || [];
     SOC_TXT = [];

@@ -170,6 +170,19 @@
   .soc-det .copiar { top: 44px; }
   @media (max-width: 640px) { .soc-topo { flex-direction: column; align-items: flex-start; } }
   ::-webkit-scrollbar { height: 8px; width: 10px; } ::-webkit-scrollbar-thumb { background: rgba(255,255,255,.12); border-radius: 99px; }
+  .soc-novo h2{margin-bottom:4px}
+  .soc-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;margin:14px 0}
+  .soc-form input{width:100%;box-sizing:border-box;padding:12px 14px;border-radius:12px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);color:inherit;font:inherit}
+  .soc-form input:focus{outline:none;border-color:#8b5cf6;box-shadow:0 0 0 3px rgba(139,92,246,.2)}
+  .soc-form .soc-largo{grid-column:1/-1}
+  .btn-ia{background:var(--grad);color:#fff;border:0;border-radius:12px;padding:12px 22px;font:inherit;font-weight:600;cursor:pointer}
+  .btn-ia:disabled{opacity:.6;cursor:wait}
+  #socMsg{margin-top:10px;line-height:1.6}
+  .soc-tp{margin-bottom:18px}
+  .soc-tp-topo{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0 14px}
+  .soc-tp-topo .chip{font-weight:600}
+  .btn-link{display:inline-block;padding:7px 12px;border-radius:10px;border:1px solid rgba(255,255,255,.14);color:#c4b5fd;text-decoration:none;font-size:13px}
+  .btn-link:hover{background:rgba(139,92,246,.14)}
 </style>
 </head>
 <body>
@@ -362,7 +375,7 @@
     document.getElementById('gerado').textContent = 'Atualizado em ' + d.geradoEm;
     document.getElementById('linkPlanilha').href = d.urlPlanilha;
     var h = decodeURIComponent((location.hash || '').slice(1));
-    if (h === 'social') MODO = 'social';
+    if (h === 'social' || window.TP_ABRIR_SOCIAL) MODO = 'social';
     else if (h && DADOS.painel.some(function (p) { return p.cliente === h; })) ABA_CLI = h;
     redesenhar();
   }
@@ -434,20 +447,56 @@
     return '<div class="anel" style="width:' + tam + 'px;height:' + tam + 'px;background:conic-gradient(' + c + ' ' + (v * 3.6) + 'deg, rgba(255,255,255,.07) 0)"><span>' + (n == null || n === '' ? '—' : Math.round(v)) + '</span></div>';
   }
   function lista(a) { return (a || []).filter(Boolean).length ? '<ul class="soc-ul">' + a.filter(Boolean).map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' : '<div class="vazio">—</div>'; }
+  // Formulário "Analisar um perfil agora": qualquer negócio, na hora.
+  function formSocial(el) {
+    if (document.getElementById('socRes')) return document.getElementById('socRes');
+    el.innerHTML = '<div class="box soc-novo"><h2>🔍 Analisar um perfil agora</h2>' +
+      '<div class="meta">Cole os links de qualquer negócio (cliente ou não). A IA analisa e mostra tudo aqui embaixo.</div>' +
+      '<div class="soc-form">' +
+      '<input id="socIg" placeholder="Instagram (@perfil ou link)">' +
+      '<input id="socGoogle" placeholder="Link do Google Meu Negócio">' +
+      '<input id="socSite" placeholder="Site (opcional)">' +
+      '<input id="socNome" placeholder="Nome do negócio (opcional)">' +
+      '<input id="socNicho" class="soc-largo" placeholder="Nicho / observações (opcional) — ex.: clínica de estética em Curitiba">' +
+      '</div><button class="btn-ia" id="socBtn" onclick="analisarAgora()">✨ Analisar agora</button><div id="socMsg" class="meta"></div></div>' +
+      '<div id="socRes"></div>';
+    return document.getElementById('socRes');
+  }
+  function analisarAgora() {
+    var v = function (id) { return (document.getElementById(id).value || '').trim(); };
+    var f = { instagram: v('socIg'), google: v('socGoogle'), site: v('socSite'), nome: v('socNome'), nicho: v('socNicho') };
+    var msg = document.getElementById('socMsg'), btn = document.getElementById('socBtn');
+    if (!f.instagram && !f.google && !f.site) { msg.innerHTML = '⚠️ Cole pelo menos um link: Instagram, Google Meu Negócio ou site.'; return; }
+    if (!(window.google && google.script && google.script.run)) {
+      msg.innerHTML = 'Este painel só mostra as análises: a IA roda pela planilha. Abra a <a href="' + esc(DADOS.urlPlanilha || '#') +
+        '" target="_blank" rel="noopener" style="color:#a5b4fc">planilha</a> → menu <b>TP Gestão → Social Media: analisar um perfil agora</b>. ' +
+        'Depois recarregue esta página para ver a análise aqui também.';
+      return;
+    }
+    btn.disabled = true; btn.textContent = '⏳ Analisando...';
+    msg.innerHTML = 'A IA está lendo o Instagram, o Google e o site e montando a análise. Leva de 1 a 3 minutos — não feche esta janela.';
+    google.script.run.withSuccessHandler(function (r) {
+      btn.disabled = false; btn.textContent = '✨ Analisar agora';
+      msg.innerHTML = '✅ Análise de <b>' + esc(r.cliente) + '</b> pronta.';
+      DADOS.social = [r].concat((DADOS.social || []).filter(function (x) { return x.cliente !== r.cliente; }));
+      SOC_CLI = r.cliente; desenharSocial();
+      var res = document.getElementById('socRes'); if (res && res.scrollIntoView) res.scrollIntoView({ behavior: 'smooth' });
+    }).withFailureHandler(function (e) {
+      btn.disabled = false; btn.textContent = '✨ Analisar agora';
+      msg.innerHTML = '❌ ' + esc((e && e.message) || String(e));
+    }).analisarPerfilAgora(f);
+  }
   function desenharSocial() {
-    var el = document.getElementById('social');
+    var el = formSocial(document.getElementById('social'));
     var todos = DADOS.social || [];
     SOC_TXT = [];
     if (!todos.length) {
-      el.innerHTML = '<div class="box"><h2>Social Media com IA</h2><div class="vazio" style="line-height:1.7">Ainda não há análises.<br>' +
-        '1. Na planilha, menu <b>TP Gestão → Social Media: salvar chave do Gemini</b>.<br>' +
-        '2. Na aba <b>Social Media</b>, cole o Instagram, o link do Google Meu Negócio e o site de cada cliente.<br>' +
-        '3. Menu <b>TP Gestão → Social Media: gerar análise com IA</b>. O resultado aparece aqui.</div></div>';
+      el.innerHTML = '<div class="box"><div class="vazio">Nenhuma análise ainda. Cole os links acima e clique em <b>Analisar agora</b>.</div></div>';
       return;
     }
     if (!SOC_CLI || !todos.some(function (s) { return s.cliente === SOC_CLI; })) SOC_CLI = todos[0].cliente;
     var s = todos.filter(function (x) { return x.cliente === SOC_CLI; })[0], d = s.dados || {}, m = d.metricas || {};
-    var h = '<div class="abas soc-cli">' + todos.map(function (x, i) {
+    var h = '<div class="meta" style="margin:4px 0 2px">Análises já feitas (clique para ver):</div><div class="abas soc-cli">' + todos.map(function (x, i) {
       return '<button class="' + (x.cliente === SOC_CLI ? 'ativo' : '') + '" onclick="escolherSocial(' + i + ')">' +
         '<span class="ponto" style="background:' + corNota(x.dados && x.dados.nota_geral) + '"></span>' + esc(x.cliente) + '</button>';
     }).join('') + '</div>';
@@ -462,7 +511,19 @@
     h += '<div class="soc-grid3">' +
       '<div class="box"><h2>Instagram</h2><div class="soc-nota">' + anel(ig.nota, 56) + '<div><b>Pontos fortes</b>' + lista(ig.pontos_fortes) + '</div></div><b>Pontos a melhorar</b>' + lista(ig.pontos_fracos) + '</div>' +
       '<div class="box"><h2>Google Meu Negócio</h2><div class="soc-nota">' + anel(gm.nota, 56) + '<p>' + esc(gm.situacao || '') + '</p></div><b>O que fazer</b>' + lista(gm.acoes) + '</div>' +
-      '<div class="box"><h2>Site</h2><div class="soc-nota">' + anel(st.nota, 56) + '<p>' + esc(st.situacao || '') + '</p></div><b>O que fazer</b>' + lista(st.acoes) + '</div></div>';
+      '<div class="box"><h2>Site</h2><div class="soc-nota">' + anel(st.nota, 56) + '<p>' + esc(st.situacao || '') + '</p></div><b>O que fazer</b>' + lista(st.acoes) + '</div></div>';    var tp = d.trafego_pago;
+    if (tp) {
+      var corTp = tp.nivel === 'sim' ? 'var(--green)' : tp.nivel === 'nao' ? 'var(--yellow)' : 'var(--gray)';
+      h += '<div class="box soc-tp" style="border-left:3px solid ' + corTp + '"><h2>📢 Tráfego pago</h2>' +
+        '<div class="soc-tp-topo"><span class="chip" style="color:' + corTp + '">' + esc(tp.veredito || '') + '</span>' +
+        (tp.link_meta ? '<a class="btn-link" href="' + esc(tp.link_meta) + '" target="_blank" rel="noopener">Ver anúncios na Meta ↗</a>' : '') +
+        (tp.link_google ? '<a class="btn-link" href="' + esc(tp.link_google) + '" target="_blank" rel="noopener">Ver anúncios no Google ↗</a>' : '') + '</div>' +
+        '<div class="soc-campo"><span class="r">Encontrado no site</span><div>' + ((tp.sinais || []).length ?
+          tp.sinais.map(function (s) { return '<span class="chip soc-chip">' + esc(s) + '</span>'; }).join(' ') : '<span class="meta">nenhum pixel ou tag de anúncio</span>') + '</div></div>' +
+        (tp.analise ? '<p>' + esc(tp.analise) + '</p>' : '') +
+        '<b>Oportunidades</b>' + lista(tp.oportunidades) +
+        '<div class="meta" style="margin-top:8px">O veredito vem do código do site. Para ver os anúncios ativos de verdade, use os botões acima (Biblioteca de Anúncios da Meta e Central de Transparência do Google).</div></div>';
+    }
     var po = d.posicionamento || {};
     h += '<div class="linha2"><div class="box"><h2>Perfil do Instagram</h2>' +
       '<div class="soc-campo"><span class="r">Bio sugerida</span>' + btnCopiar(ig.bio_sugerida || '') + '<div class="leg">' + esc(ig.bio_sugerida || '—') + '</div></div>' +

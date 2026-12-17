@@ -343,17 +343,27 @@
     document.getElementById('carregando').style.display = 'none';
     document.getElementById('msgErro').innerHTML = '<div class="erro">Erro ao carregar: ' + esc(e && e.message || e) + '</div>';
   }
+  // Entrada automática com a senha salva no aparelho. Se falhar, mostra o motivo e volta para a tela de senha.
   (async function iniciar() {
-    var salvo = localStorage.getItem('tpChave');
+    var salvo = null;
+    try { salvo = localStorage.getItem('tpChave'); } catch (e) {}
     if (!salvo) return;
+    var login = document.getElementById('login'), carr = document.getElementById('carregando');
+    login.style.display = 'none'; carr.style.display = '';
     try {
       var pacote = await baixarPacote(), partes = salvo.split('|');
-      if (partes[1] !== pacote.sal) { localStorage.removeItem('tpChave'); return; }
+      if (partes[1] !== pacote.sal) throw new Error('a senha do painel foi trocada');
       var d = await decifrar(pacote, b64d(partes[0]));
       CHAVE = b64d(partes[0]);
-      document.getElementById('login').style.display = 'none';
       mostrar(d);
-    } catch (e) { localStorage.removeItem('tpChave'); }
+    } catch (e) {
+      try { localStorage.removeItem('tpChave'); } catch (x) {}
+      CHAVE = null;
+      carr.style.display = 'none';
+      document.getElementById('conteudo').style.display = 'none';
+      login.style.display = '';
+      document.getElementById('msgSenha').textContent = 'Não consegui abrir com a senha salva (' + (e && e.message === 'senha' ? 'senha mudou' : (e && e.message || e)) + '). Digite a senha de novo.';
+    }
   })();
 
   // ---------- Navegação ----------
@@ -375,7 +385,12 @@
       else if (h.indexOf('cliente/') === 0) { MODO = 'cli'; CLI_SEL = h.slice(8); }
       else if (h === 'clientes') MODO = 'cli';
     }
-    redesenhar();
+    try { redesenhar(); }
+    catch (e) {
+      document.getElementById('msgErro').innerHTML = '<div class="erro">O painel encontrou um erro ao montar a tela: <b>' + esc(e && e.message || e) +
+        '</b>. Tire um print desta mensagem e mande para o suporte.</div>';
+      throw e;
+    }
   }
   function ir(v, cli) {
     MODO = v;

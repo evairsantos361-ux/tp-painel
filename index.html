@@ -428,6 +428,7 @@
 
   // ---------- Aba Social Media (IA) ----------
   var MODO = 'trafego', SOC_CLI = '', SOC_TXT = [];
+  var URL_API_PADRAO = 'https://script.google.com/macros/s/AKfycbyvAiGVgQxhePuEF5u3Pzay9V_oMUU3t2wNGyw4zKWt9OE1_8T_O1k9xxD80sFXj3kG/exec';
   function irSocial() {
     MODO = 'social'; ABA_CLI = '';
     try { history.replaceState(null, '', '#social'); } catch (e) {}
@@ -468,10 +469,9 @@
     var msg = document.getElementById('socMsg'), btn = document.getElementById('socBtn');
     if (!f.instagram && !f.google && !f.site) { msg.innerHTML = '⚠️ Cole pelo menos um link: Instagram, Google Meu Negócio ou site.'; return; }
     if (!(window.google && google.script && google.script.run)) {
-      if (DADOS.urlApi && typeof CHAVE !== 'undefined' && CHAVE) { analisarPelaApi(f, btn, msg); return; }
-      msg.innerHTML = 'Este painel só mostra as análises: a IA roda pela planilha. Abra a <a href="' + esc(DADOS.urlPlanilha || '#') +
-        '" target="_blank" rel="noopener" style="color:#a5b4fc">planilha</a> → menu <b>TP Gestão → Social Media: analisar um perfil agora</b>. ' +
-        'Depois recarregue esta página para ver a análise aqui também.';
+      if (!DADOS.urlApi) DADOS.urlApi = URL_API_PADRAO;
+      if (typeof CHAVE !== 'undefined' && CHAVE) { analisarPelaApi(f, btn, msg); return; }
+      msg.innerHTML = '⚠️ Para analisar daqui, clique em <b>Sair</b> e entre de novo com a senha do painel.';
       return;
     }
     btn.disabled = true; btn.textContent = '⏳ Analisando...';

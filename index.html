@@ -55,14 +55,16 @@
   /* ---------- Cartões ---------- */
   .box { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; box-shadow: var(--sombra); }
   .box h4 { margin: 0 0 10px; font-size: 12px; color: var(--mut); font-weight: 700; text-transform: uppercase; letter-spacing: .8px; }
-  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
+  .kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+  @media (max-width: 900px) { .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } .kpi .val { font-size: 21px; } }
+  .lista-atencao { max-height: 330px; overflow-y: auto; padding-right: 4px; }
   .kpi { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; box-shadow: var(--sombra); }
   .kpi .rot { color: var(--mut); font-size: 12px; font-weight: 600; display: flex; align-items: center; gap: 6px; }
   .kpi .val { font-size: 26px; font-weight: 800; margin-top: 4px; letter-spacing: -.5px; }
   .kpi .sub { color: var(--mut); font-size: 12px; margin-top: 2px; }
   .kpi.destaque { border-color: rgba(139,92,246,.55); background: linear-gradient(160deg, rgba(139,92,246,.16), var(--card) 60%); }
   .sobe { color: var(--green); } .desce { color: var(--red); }
-  .duas { display: grid; grid-template-columns: 2fr 1fr; gap: 12px; }
+  .duas { display: grid; grid-template-columns: 2fr 1fr; gap: 12px; align-items: start; }
   @media (max-width: 980px) { .duas { grid-template-columns: 1fr; } }
   .vazio { color: var(--mut); font-size: 13px; padding: 8px 0; }
   .erro { background: rgba(255,92,108,.1); border: 1px solid rgba(255,92,108,.5); padding: 12px 14px; border-radius: 12px; margin-bottom: 14px; }
@@ -501,6 +503,7 @@
       kpi('🎯 Leads no mês', num(r.mes[1]), temAnt ? 'Mês passado: ' + num(r.ant[1]) + ' · mesmo período: ' + num(r.antAteHoje[1]) : 'hoje: ' + num(r.hoje[1]) + ' · ontem: ' + num(r.ontem[1])) +
       kpi('🧮 Custo por lead (mês)', r.cpl != null ? brl(r.cpl) : '—', 'gasto das campanhas de conversão ÷ leads') +
       kpi('📈 Projeção do mês', brl0(r.projecao), r.verba ? pct(r.projecao / r.verba) + ' da verba, no ritmo atual' : 'no ritmo atual') +
+      kpi('⚠️ Clientes com atenção', clientesAtencao() + ' <span style="font-size:15px;color:var(--mut);font-weight:600">de ' + nomes.length + '</span>', 'verba fora do ritmo ou saldo acabando') +
       '</div>';
     // Gráfico + atenção
     h += '<div class="secao duas"><div class="box"><h4>Gasto e leads por dia — todos os clientes</h4>' + grafico('') + '</div>' +
@@ -530,10 +533,13 @@
     cri.forEach(function (c) { porCli[c.cliente] = (porCli[c.cliente] || 0) + 1; });
     Object.keys(porCli).forEach(function (c) { itens.push(['🔴', c, porCli[c] + ' anúncio(s) gastando sem resultado — veja em Criativos']); });
     if (!itens.length) return '<div class="vazio">Tudo no ritmo. 👍</div>';
-    return itens.map(function (i) {
+    return '<div class="lista-atencao">' + itens.map(function (i) {
       return '<div class="alerta"><span class="ic">' + esc(i[0]) + '</span><span><a href="#" onclick="ir(\'cli\',' + esc(jsStr(i[1])) + ');return false" style="color:var(--txt);font-weight:700;text-decoration:none">' +
         esc(i[1]) + '</a><br><span class="meta">' + esc(i[2]) + '</span></span></div>';
-    }).join('');
+    }).join('') + '</div>';
+  }
+  function clientesAtencao() {
+    return nomesClientes().filter(function (n) { return /var\(--(red|orange|yellow)\)/.test(corCliente(n)); }).length;
   }
   function jsStr(s) { return "'" + String(s).replace(/\\/g, '\\\\').replace(/'/g, "\\'") + "'"; }
 
@@ -618,7 +624,7 @@
       kpi('🗓️ Gasto no mês', brl(r.mes[0]), r.verba ? pct(r.mes[0] / r.verba) + ' da verba de ' + brl0(r.verba) : 'sem verba cadastrada') +
       kpi('⏪ Mês passado', temAnt ? brl(r.ant[0]) : '—', temAnt ? 'Mesmo período: ' + brl0(r.antAteHoje[0]) + ' ' + variacao(r.mes[0], r.antAteHoje[0]) : 'chega na próxima atualização') +
       kpi('🎯 Leads no mês', num(r.mes[1]), (r.metaConv ? 'meta: ' + num(r.metaConv) + ' · ' : '') + (temAnt ? 'mês passado: ' + num(r.ant[1]) : '')) +
-      kpi('🧮 Custo por lead', r.cpl != null ? brl(r.cpl) : '—', temAnt && r.ant[1] ? 'mês passado: ' + brl(r.ant[0] / r.ant[1]) + ' (gasto total ÷ leads)' : 'campanhas de conversão') +
+      kpi('🧮 Custo por lead', r.cpl != null ? brl(r.cpl) : '—', 'gasto das campanhas de conversão ÷ leads') +
       kpi('📈 Projeção do mês', brl0(r.projecao), r.verba ? pct(r.projecao / r.verba) + ' da verba' : '') +
       kpi('👆 CTR / CPC (mês)', r.mes[2] ? pct2(r.mes[3] / r.mes[2]) : '—', r.mes[3] ? 'CPC ' + brl(r.mes[0] / r.mes[3]) + ' · ' + num(r.mes[3]) + ' cliques' : '') +
       '</div>';
